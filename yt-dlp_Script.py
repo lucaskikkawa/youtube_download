@@ -91,7 +91,7 @@ class YouTubeDownloader:
             def debug(self, msg): pass
             def warning(self, msg): pass
             def error(self, msg):
-                if "403" in str(msg) or "Forbidden" in str(msg) or "unavailable" in str(msg): return
+                # Removido o filtro silencioso de 403 para que o usuário veja a causa real do problema
                 self.cb(f"Erro yt-dlp: {msg}")
 
         opts = {
@@ -139,7 +139,8 @@ class YouTubeDownloader:
 
     def download_smart(self, url: str, target_height: int, output_base: Path):
         if target_height > 0:
-            fmt_str = f"bestvideo[height={target_height}]+bestaudio/best[height={target_height}]/best"
+            # String de formato mais flexível: tenta a altura exata, se não achar cai para a melhor disponível
+            fmt_str = f"bestvideo[height<={target_height}]+bestaudio/bestvideo+bestaudio/best"
         else:
             fmt_str = "bestvideo+bestaudio/best"
 
@@ -179,7 +180,7 @@ class YouTubeDownloader:
                     error_code = ydl.download([url])
                 
                 if error_code == 0:
-                    candidates = list(output_base.parent.glob(f"{output_base.stem}.*"))
+                    candidates = [c for c in output_base.parent.iterdir() if c.is_file() and c.name.startswith(f"{output_base.name}.")]
                     candidates = [c for c in candidates if c.suffix not in ('.part', '.ytdl')]
                     if candidates:
                         final_file = max(candidates, key=lambda p: p.stat().st_size)
